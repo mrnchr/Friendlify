@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="contact_name_placeholder">Имя контакта</string>
+    <string name="connection_goal_title">Цель отношений</string>
+    <string name="develop">Развивать</string>
+    <string name="maintain">Поддерживать</string>
+    <string name="distance">Дистанцироваться</string>
+    <string name="restore">Восстановить</string>
+    <string name="short_info_title">Краткая информация</string>
+    <string name="short_info_placeholder">Дополнительная информация о контакте</string>
+    <string name="meeting_frequency_title">Частота встреч</string>
+    <plurals name="frequency_week">
+        <item quantity="one">%d неделю</item>
+        <item quantity="few">%d недели</item>
+        <item quantity="many">%d недель</item>
+        <item quantity="other">%d недели</item>
+    </plurals>
+    <plurals name="frequency_month">
+        <item quantity="one">%d месяц</item>
+        <item quantity="few">%d месяца</item>
+        <item quantity="many">%d месяцев</item>
+        <item quantity="other">%d месяца</item>
+    </plurals>
+    <plurals name="times_in">
+        <item quantity="one">%d раз в</item>
+        <item quantity="few">%d раза в</item>
+        <item quantity="many">%d раз в</item>
+        <item quantity="other">%d раза в</item>
+    </plurals>
+    <string name="new_contact_title">Новый контакт</string>
+    <string name="save_contact">Сохранить контакт</string>
+    <string name="contact_list">Список контактов</string>
+    <string name="contacts">Контакты</string>
+    <string name="meetings">Встречи</string>
+</resources>
