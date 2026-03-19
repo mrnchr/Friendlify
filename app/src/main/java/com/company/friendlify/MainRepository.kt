@@ -27,10 +27,15 @@ class MainRepository(
         meeting: MeetingEntity,
         participants: List<MeetingParticipantEntity>
     ) {
-        meetingDao.insertOrReplace(meeting)
-        meetingParticipantDao.deleteByMeetingId(meeting.id)
+        val meetingId = meetingDao.insertOrReplace(meeting)
+        meetingParticipantDao.deleteByMeetingId(meetingId)
+
         if (participants.isNotEmpty()) {
-            meetingParticipantDao.insertAll(participants)
+            val fixedParticipants = participants.map { participant ->
+                participant.copy(meetingId = meetingId)
+            }
+
+            meetingParticipantDao.insertAll(fixedParticipants)
         }
     }
 

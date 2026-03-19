@@ -9,13 +9,14 @@ import androidx.compose.ui.*
 import androidx.compose.ui.res.*
 import androidx.compose.ui.tooling.preview.*
 import androidx.compose.ui.unit.*
+import com.company.friendlify.*
 import com.company.friendlify.database.*
 
 @Composable
 fun ContactListItem(
-    item: ContactEntity,
+    item: ContactUI,
     modifier: Modifier = Modifier,
-    onClick: () -> Unit = {},
+    onClick: () -> Unit = {}
 ) {
     val closenessTitle = stringResource(item.closenessLevel.stringId)
 
@@ -49,19 +50,20 @@ fun ContactListItem(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Text(
-                            text = if (item.name.isNotBlank()) item.name.take(1).uppercase() else "?",
-                            style = MaterialTheme.typography.titleMedium
+                            text = if (item.name.isNotBlank()) item.name.take(1)
+                                .uppercase() else "?", style = MaterialTheme.typography.titleMedium
                         )
                     }
                 }
 
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(text = item.name, style = MaterialTheme.typography.titleMedium)
                     Text(
-                        text = item.name,
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                    Text(
-                        text = "Energy ${stringResource(item.energyLevel.stringId)} • Useful ${stringResource(item.usefulnessLevel.stringId)}",
+                        text = "Energy ${stringResource(item.energyLevel.stringId)} • Useful ${
+                            stringResource(
+                                item.usefulnessLevel.stringId
+                            )
+                        }",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -81,14 +83,16 @@ fun ContactListItem(
 @Composable
 private fun PreviewContactListItem() {
     ContactListItem(
-        item = ContactEntity(
-            name = "Alex",
-            goalId = 5,
-            nextMeetingNote = "",
-            info = "",
-            frequencyNum = 0,
-            frequencySize = 0,
-            frequencyType = 0
+        item = ContactUI(
+            ContactEntity(
+                name = "Alex",
+                goalId = 5,
+                nextMeetingNote = "",
+                info = "",
+                frequencyNum = 0,
+                frequencySize = 0,
+                frequencyType = 0
+            )
         )
     )
 }

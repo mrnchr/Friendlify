@@ -44,7 +44,7 @@ interface MeetingDao {
     suspend fun insertAll(items: List<MeetingEntity>)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertOrReplace(meeting: MeetingEntity)
+    suspend fun insertOrReplace(meeting: MeetingEntity) : Long
 
     @Delete
     suspend fun delete(meeting: MeetingEntity)

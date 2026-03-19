@@ -16,14 +16,7 @@ data class ContactEntity(
     val frequencyType: Int = 0,
     val nextMeetingNote: String = "",
     val info: String = ""
-) {
-    @Ignore
-    var closenessLevel: ClosenessLevel = ClosenessLevel.NEUTRAL
-    @Ignore
-    var energyLevel: ContactLevel = ContactLevel.MEDIUM
-    @Ignore
-    var usefulnessLevel: ContactLevel = ContactLevel.MEDIUM
-}
+)
 
 enum class FrequencyType(val id: Int, val pluralStringId: Int) {
     WEEK(1, R.plurals.frequency_week),

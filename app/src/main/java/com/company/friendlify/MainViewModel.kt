@@ -11,12 +11,13 @@ class MainViewModel : ViewModel {
 
     constructor(repository: MainRepository) : super() {
         this.repository = repository
-        this._contacts = repository.observeContacts()
+        this.contacts = repository.observeContacts()
             .stateIn(
                 scope = viewModelScope,
                 started = SharingStarted.WhileSubscribed(5000),
                 initialValue = emptyList()
             )
+
         this.meetings = repository.observeMeetings()
             .stateIn(
                 scope = viewModelScope,
@@ -29,27 +30,39 @@ class MainViewModel : ViewModel {
                 started = SharingStarted.WhileSubscribed(5000),
                 initialValue = emptyList()
             )
+
+        this.contactsUI =
+            combine(
+                contacts,
+                meetings,
+                meetingParticipants
+            ) { contacts, meetings, participants ->
+                Triple(contacts, meetings, participants)
+            }.mapLatest { (contacts, meetings, participants) ->
+                coroutineScope {
+                    contacts.map { contact ->
+                        async {
+                            val analizedInfo = calculateAnalytics(contactId = contact.id)
+                            ContactUI(
+                                contact,
+                                analizedInfo.first,
+                                analizedInfo.second,
+                                analizedInfo.third
+                            )
+                        }
+                    }.awaitAll()
+                }
+            }.stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5000),
+                initialValue = emptyList()
+            )
     }
 
-    private var _contacts: StateFlow<List<ContactEntity>>
+    val contactsUI: StateFlow<List<ContactUI>>
+    private val contacts: StateFlow<List<ContactEntity>>
     val meetings: StateFlow<List<MeetingEntity>>
     val meetingParticipants: StateFlow<List<MeetingParticipantEntity>>
-
-    fun getContacts(): StateFlow<List<ContactEntity>> {
-        viewModelScope.launch {
-            val contactsList = _contacts.first()
-
-            contactsList.forEach { contact ->
-                calculateAnalytics(contact.id) { closeness, energy, usefulness ->
-                    contact.closenessLevel = closeness
-                    contact.energyLevel = energy
-                    contact.usefulnessLevel = usefulness
-                }
-            }
-        }
-
-        return _contacts
-    }
 
     fun addContact(contact: ContactEntity) {
         viewModelScope.launch {
@@ -92,33 +105,24 @@ class MainViewModel : ViewModel {
         }
     }
 
-    fun calculateAnalytics(
-        contactId: Long,
-        onResult: (ClosenessLevel, ContactLevel, ContactLevel) -> Unit
-    ) {
-        viewModelScope.launch {
-            val closenessDeferred = async {
-                calculateClosenessScore(contactId)
-            }
-            val energyDeferred = async {
-                calculateEnergyScore(contactId)
-            }
-            val usefulnessDeferred = async {
-                calculateUsefulnessScore(contactId)
-            }
-            val closeness = closenessDeferred.await()
-            val energy = energyDeferred.await()
-            val usefulness = usefulnessDeferred.await()
-
-            onResult(closeness, energy, usefulness)
+    suspend fun calculateAnalytics(
+        contactId: Long
+    ): Triple<ClosenessLevel, ContactLevel, ContactLevel> = coroutineScope {
+        val closenessDeferred = async {
+            calculateClosenessScore(contactId)
         }
-    }
-
-    fun calculateCloseness(contactId: Long, onResult: (ClosenessLevel) -> Unit) {
-        viewModelScope.launch {
-            val score = calculateClosenessScore(contactId)
-            onResult(score)
+        val energyDeferred = async {
+            calculateEnergyScore(contactId)
         }
+        val usefulnessDeferred = async {
+            calculateUsefulnessScore(contactId)
+        }
+
+        Triple(
+            closenessDeferred.await(),
+            energyDeferred.await(),
+            usefulnessDeferred.await()
+        )
     }
 
     suspend fun calculateClosenessScore(contactId: Long): ClosenessLevel {
@@ -165,13 +169,6 @@ class MainViewModel : ViewModel {
         }
     }
 
-    fun calculateEnergy(contactId: Long, onResult: (ContactLevel) -> Unit) {
-        viewModelScope.launch {
-            val score = calculateEnergyScore(contactId)
-            onResult(score)
-        }
-    }
-
     suspend fun calculateEnergyScore(contactId: Long): ContactLevel {
         val lambda = 0.12
         val nowMillis = System.currentTimeMillis()
@@ -197,13 +194,6 @@ class MainViewModel : ViewModel {
         }
 
         return mapScoreToContactLevel(if (totalWeight == 0.0) 0.0 else weightedSum / totalWeight)
-    }
-
-    fun calculateUsefulness(contactId: Long, onResult: (ContactLevel) -> Unit) {
-        viewModelScope.launch {
-            val score = calculateUsefulnessScore(contactId)
-            onResult(score)
-        }
     }
 
     suspend fun calculateUsefulnessScore(contactId: Long): ContactLevel {
@@ -251,4 +241,28 @@ class MainViewModelFactory(
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         return MainViewModel(repository) as T
     }
+}
+
+data class ContactUI(
+    val entity: ContactEntity = ContactEntity(name = ""),
+    val closenessLevel: ClosenessLevel = ClosenessLevel.NEUTRAL,
+    val energyLevel: ContactLevel = ContactLevel.MEDIUM,
+    val usefulnessLevel: ContactLevel = ContactLevel.MEDIUM
+) {
+    val id: Long
+        get() = entity.id
+    val name: String
+        get() = entity.name
+    val goalId: Int
+        get() = entity.goalId
+    val frequencyNum: Int
+        get() = entity.frequencyNum
+    val frequencySize: Int
+        get() = entity.frequencySize
+    val frequencyType: Int
+        get() = entity.frequencyType
+    val nextMeetingNote: String
+        get() = entity.nextMeetingNote
+    val info: String
+        get() = entity.info
 }

@@ -13,8 +13,8 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.*
+import androidx.compose.ui.focus.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.vector.*
 import androidx.compose.ui.platform.*
@@ -26,7 +26,7 @@ import com.company.friendlify.*
 import com.company.friendlify.R
 import com.company.friendlify.database.*
 import com.company.friendlify.ui.components.*
-import com.company.friendlify.ui.theme.GreenAction
+import com.company.friendlify.ui.theme.*
 import java.time.*
 import java.time.format.*
 import java.util.*
@@ -61,15 +61,17 @@ class FriendlifyCanvas(val viewModel: MainViewModel? = null) {
     private var addContact by mutableStateOf(false)
     private var addMeeting by mutableStateOf(false)
     private var editContact by mutableStateOf(
-        ContactEntity(
-            id = -1,
-            name = "",
-            goalId = CommunicationGoal.DEVELOP.id,
-            frequencyNum = 1,
-            frequencySize = 1,
-            frequencyType = FrequencyType.MONTH.id,
-            nextMeetingNote = "",
-            info = ""
+        ContactUI(
+            ContactEntity(
+                id = -1,
+                name = "",
+                goalId = CommunicationGoal.DEVELOP.id,
+                frequencyNum = 1,
+                frequencySize = 1,
+                frequencyType = FrequencyType.MONTH.id,
+                nextMeetingNote = "",
+                info = ""
+            )
         )
     )
     private var isEditContactVisible by mutableStateOf(false)
@@ -87,37 +89,33 @@ class FriendlifyCanvas(val viewModel: MainViewModel? = null) {
     fun DrawCanvas() {
         var currentScreen by remember { mutableStateOf<Screen>(Screen.Contacts) }
 
-        Scaffold(
-            containerColor = MaterialTheme.colorScheme.background,
-            bottomBar = {
-                NavigationBar(
-                    modifier = Modifier.clip(
-                        RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
-                    ),
-                    tonalElevation = 6.dp
-                ) {
-                    NavigationBarItem(
-                        selected = currentScreen == Screen.Contacts,
-                        onClick = { currentScreen = Screen.Contacts },
-                        icon = { Icon(Icons.Default.Person, null) },
-                        label = { Text(stringResource(R.string.contacts)) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = MaterialTheme.colorScheme.primary,
-                            selectedTextColor = MaterialTheme.colorScheme.primary
-                        )
+        Scaffold(containerColor = MaterialTheme.colorScheme.background, bottomBar = {
+            NavigationBar(
+                modifier = Modifier.clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)),
+                tonalElevation = 6.dp
+            ) {
+                NavigationBarItem(
+                    selected = currentScreen == Screen.Contacts,
+                    onClick = { currentScreen = Screen.Contacts },
+                    icon = { Icon(Icons.Default.Person, null) },
+                    label = { Text(stringResource(R.string.contacts)) },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = MaterialTheme.colorScheme.primary,
+                        selectedTextColor = MaterialTheme.colorScheme.primary
                     )
-                    NavigationBarItem(
-                        selected = currentScreen == Screen.Meetings,
-                        onClick = { currentScreen = Screen.Meetings },
-                        icon = { Icon(Icons.Default.Phone, null) },
-                        label = { Text(stringResource(R.string.meetings)) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = MaterialTheme.colorScheme.primary,
-                            selectedTextColor = MaterialTheme.colorScheme.primary
-                        )
+                )
+                NavigationBarItem(
+                    selected = currentScreen == Screen.Meetings,
+                    onClick = { currentScreen = Screen.Meetings },
+                    icon = { Icon(Icons.Default.Phone, null) },
+                    label = { Text(stringResource(R.string.meetings)) },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = MaterialTheme.colorScheme.primary,
+                        selectedTextColor = MaterialTheme.colorScheme.primary
                     )
-                }
+                )
             }
+        }
         ) { paddingValues ->
             Box(
                 modifier = Modifier
@@ -131,15 +129,7 @@ class FriendlifyCanvas(val viewModel: MainViewModel? = null) {
                         },
                         onEdit = { contact ->
                             editContact = contact
-                            viewModel?.calculateAnalytics(contact.id) { closeness, energy, usefulness ->
-                                editContact.closenessLevel = closeness
-                                editContact.energyLevel = energy
-                                editContact.usefulnessLevel = usefulness
-                                isEditContactVisible = true
-                            }
-
-                            if (viewModel == null)
-                                isEditContactVisible = true
+                            isEditContactVisible = true
                         }
                     )
 
@@ -207,7 +197,7 @@ class FriendlifyCanvas(val viewModel: MainViewModel? = null) {
             )
 
             NewMeetingScreen(
-                contacts = viewModel?.getContacts()?.collectAsState(initial = emptyList())?.value
+                contacts = viewModel?.contactsUI?.collectAsState(initial = emptyList())?.value
                     ?: emptyList(),
                 onClose = {
                     addMeeting = false
@@ -234,7 +224,7 @@ class FriendlifyCanvas(val viewModel: MainViewModel? = null) {
 
             EditMeetingScreen(
                 meeting = editMeeting,
-                contacts = viewModel?.getContacts()?.collectAsState(initial = emptyList())?.value
+                contacts = viewModel?.contactsUI?.collectAsState(initial = emptyList())?.value
                     ?: emptyList(),
                 initialParticipants = participants,
                 onClose = {
@@ -256,23 +246,29 @@ class FriendlifyCanvas(val viewModel: MainViewModel? = null) {
     @ExperimentalMaterial3Api
     fun ContactsScreen(
         onAdd: () -> Unit,
-        onEdit: (ContactEntity) -> Unit
+        onEdit: (ContactUI) -> Unit
     ) {
-        val contacts by viewModel?.getContacts()?.collectAsState(initial = emptyList())
+        val contacts by viewModel?.contactsUI?.collectAsState()
             ?: remember {
                 mutableStateOf(
                     listOf(
-                        ContactEntity(
-                            name = "A",
-                            goalId = 2,
+                        ContactUI(
+                            ContactEntity(
+                                name = "A",
+                                goalId = 2,
+                            )
                         ),
-                        ContactEntity(
-                            name = "B",
-                            goalId = 1,
+                        ContactUI(
+                            ContactEntity(
+                                name = "B",
+                                goalId = 1,
+                            )
                         ),
-                        ContactEntity(
-                            name = "C",
-                            goalId = 3,
+                        ContactUI(
+                            ContactEntity(
+                                name = "C",
+                                goalId = 3,
+                            )
                         )
                     )
                 )
@@ -467,7 +463,7 @@ class FriendlifyCanvas(val viewModel: MainViewModel? = null) {
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.weight(1f)
                 ) {
-                    items(displayedContacts) { contact ->
+                    items(displayedContacts, { it.id }) { contact ->
                         ContactListItem(
                             item = contact,
                             onClick = { onEdit(contact) }
@@ -485,33 +481,32 @@ class FriendlifyCanvas(val viewModel: MainViewModel? = null) {
         onSave: (ContactEntity) -> Unit
     ) {
         ContactFormContent(
-            title = null, // stringResource(R.string.new_contact_title),
-            initialContact = ContactEntity(
-                name = "",
-                goalId = CommunicationGoal.DEVELOP.id,
-                frequencyNum = 1,
-                frequencySize = 1,
-                frequencyType = FrequencyType.MONTH.id,
-                nextMeetingNote = "",
-                info = ""
+            title = null,
+            initialContact = ContactUI(
+                ContactEntity(
+                    name = "",
+                    goalId = CommunicationGoal.DEVELOP.id,
+                    frequencyNum = 1,
+                    frequencySize = 1,
+                    frequencyType = FrequencyType.MONTH.id,
+                    nextMeetingNote = "",
+                    info = ""
+                )
             ),
-            showDeleteButton = false,
-            onClose = onClose,
-            onDelete = {},
-            onSave = onSave
+            showDeleteButton = false, onClose = onClose, onDelete = {}, onSave = onSave
         )
     }
 
     @OptIn(ExperimentalMaterial3Api::class)
     @Composable
     fun EditContactScreen(
-        contact: ContactEntity,
+        contact: ContactUI,
         onClose: () -> Unit,
         onDelete: (ContactEntity) -> Unit,
         onSave: (ContactEntity) -> Unit
     ) {
         ContactFormContent(
-            title = null, // stringResource(R.string.edit_contact_title),
+            title = null,
             initialContact = contact,
             showDeleteButton = true,
             onClose = onClose,
@@ -524,39 +519,27 @@ class FriendlifyCanvas(val viewModel: MainViewModel? = null) {
     @Composable
     private fun ContactFormContent(
         title: String?,
-        initialContact: ContactEntity,
+        initialContact: ContactUI,
         showDeleteButton: Boolean,
         onClose: () -> Unit,
         onDelete: (ContactEntity) -> Unit,
         onSave: (ContactEntity) -> Unit
     ) {
         var contactName by remember(initialContact.id) { mutableStateOf(initialContact.name) }
-        var communicationGoal by remember(initialContact.id) {
-            mutableStateOf(CommunicationGoal.entries.first { it.id == initialContact.goalId })
-        }
-        var frequencyNum by remember(initialContact.id) {
-            mutableStateOf(initialContact.frequencyNum.toString())
-        }
-        var frequencySize by remember(initialContact.id) {
-            mutableStateOf(initialContact.frequencySize.toString())
-        }
-        var frequencyType by remember(initialContact.id) {
-            mutableStateOf(FrequencyType.entries.first { it.id == initialContact.frequencyType })
-        }
-        var closenessLevel by remember(initialContact.id) {
-            mutableStateOf(initialContact.closenessLevel)
-        }
-        var energyLevel by remember(initialContact.id) {
-            mutableStateOf(initialContact.energyLevel)
-        }
-        var usefulnessLevel by remember(initialContact.id) {
-            mutableStateOf(initialContact.usefulnessLevel)
-        }
+        var communicationGoal by remember(initialContact.id) { mutableStateOf(CommunicationGoal.entries.first { it.id == initialContact.goalId }) }
+        var frequencyNum by remember(initialContact.id) { mutableStateOf(initialContact.frequencyNum.toString()) }
+        var frequencySize by remember(initialContact.id) { mutableStateOf(initialContact.frequencySize.toString()) }
+        var frequencyType by remember(initialContact.id) { mutableStateOf(FrequencyType.entries.first { it.id == initialContact.frequencyType }) }
+        var closenessLevel by remember(initialContact.id) { mutableStateOf(initialContact.closenessLevel) }
+        var energyLevel by remember(initialContact.id) { mutableStateOf(initialContact.energyLevel) }
+        var usefulnessLevel by remember(initialContact.id) { mutableStateOf(initialContact.usefulnessLevel) }
         var nextMeetingNote by remember(initialContact.id) { mutableStateOf(initialContact.nextMeetingNote) }
         var shortInfo by remember(initialContact.id) { mutableStateOf(initialContact.info) }
         var goalDropdownExpanded by remember(initialContact.id) { mutableStateOf(false) }
         var frequencyTypeDropdownExpanded by remember(initialContact.id) { mutableStateOf(false) }
         val isFormValid = contactName.isNotBlank()
+        var isFrequencyNumFocused by remember { mutableStateOf(false) }
+        var isFrequencySizeFocused by remember { mutableStateOf(false) }
 
         Surface(
             modifier = Modifier
@@ -577,9 +560,7 @@ class FriendlifyCanvas(val viewModel: MainViewModel? = null) {
                         style = MaterialTheme.typography.headlineSmall
                     )
                 }
-
                 Spacer(modifier = Modifier.height(10.dp))
-
                 Column(
                     modifier = Modifier
                         .weight(1f)
@@ -616,18 +597,31 @@ class FriendlifyCanvas(val viewModel: MainViewModel? = null) {
                                 value = frequencyNum,
                                 onValueChange = { input ->
                                     val sanitized = input.filter { it.isDigit() }.take(2)
-                                    frequencyNum = sanitized.trimStart('0').ifEmpty { "1" }
+                                    frequencyNum = sanitized
                                 },
-                                modifier = Modifier.width(80.dp),
+                                modifier = Modifier
+                                    .width(80.dp)
+                                    .onFocusChanged { focusState ->
+                                        val wasFocused = isFrequencyNumFocused
+                                        isFrequencyNumFocused = focusState.isFocused
+
+                                        if (wasFocused && !focusState.isFocused) {
+                                            frequencyNum = frequencyNum
+                                                .trimStart('0')
+                                                .ifEmpty { "1" }
+                                        }
+                                    },
                                 label = { Text(stringResource(R.string.frequency_times_label)) },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                 singleLine = true
                             )
 
+                            val frequencyNumValue = frequencyNum.toIntOrNull()?.takeIf { it > 0 } ?: 1
+
                             Text(
                                 text = pluralStringResource(
                                     R.plurals.times_in,
-                                    frequencyNum.toInt()
+                                    frequencyNumValue
                                 ),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -637,20 +631,33 @@ class FriendlifyCanvas(val viewModel: MainViewModel? = null) {
                                 value = frequencySize,
                                 onValueChange = { input ->
                                     val sanitized = input.filter { it.isDigit() }.take(2)
-                                    frequencySize = sanitized.trimStart('0').ifEmpty { "1" }
+                                    frequencySize = sanitized
                                 },
-                                modifier = Modifier.width(80.dp),
+                                modifier = Modifier
+                                    .width(80.dp)
+                                    .onFocusChanged { focusState ->
+                                        val wasFocused = isFrequencySizeFocused
+                                        isFrequencySizeFocused = focusState.isFocused
+
+                                        if (wasFocused && !focusState.isFocused) {
+                                            frequencySize = frequencySize
+                                                .trimStart('0')
+                                                .ifEmpty { "1" }
+                                        }
+                                    },
                                 label = { Text(stringResource(R.string.frequency_period_label)) },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                 singleLine = true
                             )
                         }
 
+                        val frequencySizeValue = frequencySize.toIntOrNull()?.takeIf { it > 0 } ?: 1
+
                         DropdownField(
                             label = stringResource(R.string.frequency_unit_title),
                             valueText = pluralStringResource(
                                 frequencyType.pluralStringId,
-                                frequencySize.toInt()
+                                frequencySizeValue
                             ),
                             expanded = frequencyTypeDropdownExpanded,
                             onExpandedChange = { frequencyTypeDropdownExpanded = it },
@@ -658,7 +665,7 @@ class FriendlifyCanvas(val viewModel: MainViewModel? = null) {
                             optionText = {
                                 pluralStringResource(
                                     it.pluralStringId,
-                                    frequencySize.toInt()
+                                    frequencySizeValue
                                 )
                             },
                             onSelect = { frequencyType = it }
@@ -737,7 +744,7 @@ class FriendlifyCanvas(val viewModel: MainViewModel? = null) {
                     if (showDeleteButton) {
                         OutlinedButton(
                             onClick = {
-                                onDelete(initialContact)
+                                onDelete(initialContact.entity)
                             },
                             modifier = Modifier.weight(1f),
                             colors = ButtonDefaults.outlinedButtonColors(
@@ -858,7 +865,7 @@ class FriendlifyCanvas(val viewModel: MainViewModel? = null) {
             ?: remember { mutableStateOf(emptyList()) }
         val participants by viewModel?.meetingParticipants?.collectAsState(initial = emptyList())
             ?: remember { mutableStateOf(emptyList()) }
-        val contacts by viewModel?.getContacts()?.collectAsState(initial = emptyList())
+        val contacts by viewModel?.contactsUI?.collectAsState(initial = emptyList())
             ?: remember { mutableStateOf(emptyList()) }
         var sortAscending by remember { mutableStateOf(true) }
         var selectedContactIds by remember { mutableStateOf(setOf<Long>()) }
@@ -1095,7 +1102,7 @@ class FriendlifyCanvas(val viewModel: MainViewModel? = null) {
 
     @Composable
     fun NewMeetingScreen(
-        contacts: List<ContactEntity>,
+        contacts: List<ContactUI>,
         onClose: () -> Unit,
         onSave: (MeetingEntity, List<MeetingParticipantEntity>) -> Unit
     ) {
@@ -1118,7 +1125,7 @@ class FriendlifyCanvas(val viewModel: MainViewModel? = null) {
     @Composable
     fun EditMeetingScreen(
         meeting: MeetingEntity,
-        contacts: List<ContactEntity>,
+        contacts: List<ContactUI>,
         initialParticipants: List<MeetingParticipantEntity>,
         onClose: () -> Unit,
         onDelete: (MeetingEntity) -> Unit,
@@ -1141,7 +1148,7 @@ class FriendlifyCanvas(val viewModel: MainViewModel? = null) {
         title: String?,
         initialMeeting: MeetingEntity,
         initialParticipants: List<MeetingParticipantEntity>,
-        contacts: List<ContactEntity>,
+        contacts: List<ContactUI>,
         showDeleteButton: Boolean,
         onClose: () -> Unit,
         onDelete: (MeetingEntity) -> Unit,
@@ -1372,24 +1379,42 @@ class FriendlifyCanvas(val viewModel: MainViewModel? = null) {
                                                     }
                                             }
                                         )
+                                        var isFocused by remember { mutableStateOf(false) }
 
                                         OutlinedTextField(
                                             value = draft.interactionDurationMinutes,
                                             onValueChange = { value ->
                                                 val sanitized =
                                                     value.filter { it.isDigit() }.take(3)
-                                                val normalized =
-                                                    sanitized.trimStart('0').ifEmpty { "30" }
                                                 participantDrafts =
                                                     participantDrafts.toMutableList().also {
                                                         it[index] = draft.copy(
-                                                            interactionDurationMinutes = normalized
+                                                            interactionDurationMinutes = sanitized
                                                         )
                                                     }
                                             },
                                             label = { Text(stringResource(R.string.duration_minutes_label)) },
                                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                            modifier = Modifier.fillMaxSize(),
+                                            modifier = Modifier
+                                                .fillMaxSize()
+                                                .onFocusChanged { focusState ->
+                                                    val wasFocused = isFocused
+                                                    isFocused = focusState.isFocused
+
+                                                    if (wasFocused && !focusState.isFocused) {
+                                                        val normalized =
+                                                            draft.interactionDurationMinutes
+                                                                .trimStart('0')
+                                                                .ifEmpty { "30" }
+
+                                                        participantDrafts =
+                                                            participantDrafts.toMutableList().also {
+                                                                it[index] = draft.copy(
+                                                                    interactionDurationMinutes = normalized
+                                                                )
+                                                            }
+                                                    }
+                                                },
                                             singleLine = true
                                         )
 
@@ -1398,10 +1423,11 @@ class FriendlifyCanvas(val viewModel: MainViewModel? = null) {
                                             selected = draft.energyLevel,
                                             onSelect = { selected ->
                                                 participantDrafts =
-                                                    participantDrafts.toMutableList().also {
-                                                        it[index] =
-                                                            draft.copy(energyLevel = selected)
-                                                    }
+                                                    participantDrafts.toMutableList()
+                                                        .also {
+                                                            it[index] =
+                                                                draft.copy(energyLevel = selected)
+                                                        }
                                             }
                                         )
                                         ParticipantLevelDropdown(
@@ -1409,19 +1435,24 @@ class FriendlifyCanvas(val viewModel: MainViewModel? = null) {
                                             selected = draft.usefulnessLevel,
                                             onSelect = { selected ->
                                                 participantDrafts =
-                                                    participantDrafts.toMutableList().also {
-                                                        it[index] =
-                                                            draft.copy(usefulnessLevel = selected)
-                                                    }
+                                                    participantDrafts.toMutableList()
+                                                        .also {
+                                                            it[index] =
+                                                                draft.copy(
+                                                                    usefulnessLevel = selected
+                                                                )
+                                                        }
                                             }
                                         )
                                         OutlinedTextField(
                                             value = draft.note,
                                             onValueChange = { value ->
                                                 participantDrafts =
-                                                    participantDrafts.toMutableList().also {
-                                                        it[index] = draft.copy(note = value)
-                                                    }
+                                                    participantDrafts.toMutableList()
+                                                        .also {
+                                                            it[index] =
+                                                                draft.copy(note = value)
+                                                        }
                                             },
                                             label = { Text(stringResource(R.string.participant_note_label)) },
                                             modifier = Modifier.fillMaxWidth(),
